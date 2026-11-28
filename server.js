@@ -356,8 +356,9 @@ http.createServer(async(req,res)=>{
   salesPath=path.posix.normalize(salesPath).replace(/\/+$/,"").replace(/\.html$/i,"").toLowerCase();
   const pausedPages=new Set(["/smart-outreach","/consulting-services","/estimate-checklist","/monthly-website-support","/start-project","/clarity-session","/consulting-delivery-guide","/for-business-owners","/for-churches-and-nonprofits","/for-educators-and-workforce","/ai-consulting-east-bay","/human-centered-ai-strategy","/explore","/start","/journey","/site-directory","/recommended-software-hosting"]);
   if (["GET","HEAD"].includes(req.method) && (salesPath==="" || salesPath==="/" || salesPath==="/index" || pausedPages.has(salesPath))){
-    const notice=fs.readFileSync(path.join(root,"service-transition.html"));
-    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":salesPath===""||salesPath==="/"||salesPath==="/index"?"all":"noindex"});
+    const isHome = salesPath === "" || salesPath === "/" || salesPath === "/index";
+    const notice = fs.readFileSync(path.join(root, isHome ? "service-transition.html" : "business-clarity-resources.html"));
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":isHome ? "all" : "noindex"});
     return res.end(req.method==="HEAD"?"":notice);
   }
   if (salesPath==="/estimate-offers.json" || salesPath==="/estimate-offers"){
