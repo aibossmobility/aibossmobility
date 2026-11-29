@@ -211,56 +211,6 @@ async function handleConsentAdminList(req,res){
 }
 
 
-// Google AI Studio free-tier voice pilot. Permanent API keys never leave the server.
-// Deliberately off until a free (not billed) API key and explicit pilot flag are set.
-const VOICE_MODEL="models/gemini-2.5-flash-native-audio-preview-12-2025";
-const voiceDaily=new Map();
-let voiceCount=0,voiceDay="";
-function voiceAvailable(){return process.env.GEMINI_FREE_VOICE_ENABLED==="true" && Boolean(process.env.GEMINI_API_KEY);}
-function voiceStatus(res){return json(res,200,{available:voiceAvailable(),model:"Gemini 2.5 Flash native audio",maxSessionSeconds:120});}
-async function voiceToken(req,res){
-  if(!voiceAvailable())return json(res,503,{ok:false,error:"The free voice pilot is not active yet. Use the existing conversation option."});
-  const origin=String(req.headers.origin||"");
-  if(origin){
-    try{const host=new URL(origin).host; if(host!==req.headers.host)return json(res,403,{ok:false,error:"Site origin not allowed."});}
-    catch{return json(res,403,{ok:false,error:"Site origin not allowed."});}
-  }
-  let payload;
-  try{payload=JSON.parse(await readBody(req)||"{}");}catch{return json(res,400,{ok:false,error:"Invalid request."});}
-  if(payload.agreeToGoogleReview!==true || payload.isAdult!==true){
-    return json(res,400,{ok:false,error:"Confirm that you are 18+ and accept Google's free-tier data-use notice."});
-  }
-  const today=new Date().toISOString().slice(0,10);
-  if(voiceDay!==today){voiceDaily.clear();voiceCount=0;voiceDay=today;}
-  const ip=String(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"").split(",")[0].trim();
-  const used=voiceDaily.get(ip)||0;
-  // One replica. Deliberately conservative; AI Studio's own free-tier quota is an additional ceiling.
-  if(used>=2 || voiceCount>=12)return json(res,429,{ok:false,error:"Today's free voice pilot sessions are used. Please try again another day or explore our services online."});
-  const tokenRequest={
-    uses:1,
-    expireTime:new Date(Date.now()+4*60*1000).toISOString(),
-    newSessionExpireTime:new Date(Date.now()+50*1000).toISOString()
-  };
-  try{
-    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens",{
-      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":process.env.GEMINI_API_KEY},
-      body:JSON.stringify(tokenRequest),signal:AbortSignal.timeout(12000)
-    });
-    if(!response.ok){
-      let detail="";try{const problem=await response.json();detail=String(problem.error?.status||"unknown")+" "+String(problem.error?.message||"").slice(0,180);}catch{}
-      detail=detail.replace(/AQ[.A-Za-z0-9_-]{15,}|AIza[A-Za-z0-9_-]{15,}/g,"[redacted]");
-      console.error("Gemini voice token request failed: HTTP",response.status,detail);
-      return json(res,503,{ok:false,error:"Google's free voice service is currently unavailable. No payment is required."});
-    }
-    const result=await response.json();
-    if(!result.name)return json(res,503,{ok:false,error:"Google did not return a session token."});
-    voiceDaily.set(ip,used+1);voiceCount++;
-    res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
-    return res.end(JSON.stringify({ok:true,token:result.name,model:VOICE_MODEL,maxSessionSeconds:120}));
-  }catch(err){console.error("Gemini voice token request could not complete");return json(res,503,{ok:false,error:"The free voice service could not connect. Please try again later."});}
-}
-
-
 /* PayPal checkout: sandbox by default, and unavailable until credentials are configured.
    The server alone decides the charge amount; clients cannot supply prices. */
 const paypalPending=new Map();
@@ -409,8 +359,8 @@ http.createServer(async(req,res)=>{
   if(route==="/api/ai-boss-os/mac-event" || route==="/api/ai-boss-os/daily") return macOSHandler(req,res);
   if(req.method==="POST"&&route==="/api/paypal/create-order")return paypalCheckout(req,res);
   if(req.method==="POST"&&route==="/api/paypal/capture-order")return paypalCapture(req,res);
-  if(req.method==="GET"&&route==="/api/gemini-voice/status")return voiceStatus(res);
-  if(req.method==="POST"&&route==="/api/gemini-voice/session")return voiceToken(req,res);
+  if(req.method==="GET"&&route==="/api/gemini-voice/status")return json(res,200,{available:false});
+  if(req.method==="POST"&&route==="/api/gemini-voice/session")return json(res,410,{ok:false,error:"Gemini voice is disconnected."});
   if(req.method==="POST"&&route==="/api/guide")return handleGuideLead(req,res);
   if(req.method==="POST"&&route==="/api/business-intake")return handleBusinessIntake(req,res);
   if(req.method==="POST"&&route==="/api/media-ai-consent")return handleMediaAiConsent(req,res);
