@@ -1,18 +1,12 @@
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-
-const source = fs.readFileSync("public/gemini-voice.js", "utf8");
-const storefront = fs.readFileSync("public/community/library-bookstore.html", "utf8");
-const offers = [...storefront.matchAll(/aria-label="Buy (.+?) for (\$\d+)"/g)];
-
+const page = fs.readFileSync("public/ask-brian.html", "utf8");
+const catalog = fs.readFileSync("public/community/library-bookstore.html", "utf8");
+const offers = [...catalog.matchAll(/aria-label="Buy (.+?) for (\$\d+)"/g)];
 assert.equal(offers.length, 4);
-for (const [, title, price] of offers) {
-  assert(source.includes(title.replaceAll("&amp;", "&") + " " + price));
-}
-assert(source.includes("/community/library-bookstore#packages"));
-assert(source.includes("/purchase-help"));
-assert(source.includes("without verified evidence"));
-assert(source.includes("no deposits"));
-assert(!source.includes("Purchasing is not yet available"));
-console.log("PASS: Gemini voice reflects the four live educational packages.");
+for (const [, name, price] of offers) assert(page.includes(name + " " + price));
+assert(page.includes('data-voice-id="1d5b92d8097541f881d1be4a061b6559"'));
+assert(!/gemini-voice|elevenlabs-convai|autoplay/i.test(page));
+const audio = fs.readFileSync("public/audio/brian-keith-hill-1d5b92d8.wav");
+assert.equal(audio.toString("ascii", 0, 4), "RIFF");
