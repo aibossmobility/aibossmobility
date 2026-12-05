@@ -268,10 +268,38 @@ function dailyReport(day,file=stateFile(),dir=dataDirectory()){
     }
   };
 }
+const fields = ["brand","read_at","latest_report_date","report_entries","evidence_entries","local_qa_passed","local_qa_pending","local_failed"];
+function validSnapshot(v, brand, now=Date.now()) {
+  if(!v || typeof v!=="object" || Array.isArray(v) || Object.keys(v).sort().join(",")!==fields.slice().sort().join(",")) return false;
+  if(v.brand!==brand || typeof v.read_at!=="string" || !Number.isFinite(Date.parse(v.read_at)) || Math.abs(now-Date.parse(v.read_at))>3600000) return false;
+  if(v.latest_report_date!==null && (typeof v.latest_report_date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.latest_report_date))) return false;
+  const counts=fields.slice(3).map(k=>v[k]);
+  return counts.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=5000) &&
+    v.evidence_entries<=v.report_entries && v.local_qa_passed+v.local_qa_pending+v.local_failed<=v.evidence_entries;
+}
+
+function oracleFile(){return path.join(dataDirectory(),"oracle-results.json");}
 function installMacOS({readBody,json,isAdmin}){
   return async(req,res)=>{
     res.setHeader("X-Robots-Tag","noindex, nofollow");
     const route=(req.url||"").split("?")[0];
+    if(route==="/api/ai-boss-os/oracle-results"){
+      if(req.method==="GET"){
+        if(!isAdmin(req))return json(res,401,{ok:false,error:"Owner login required"});
+        try{return json(res,200,{ok:true,snapshot:fs.existsSync(oracleFile())?JSON.parse(fs.readFileSync(oracleFile(),"utf8")):null});}
+        catch{return json(res,503,{ok:false,error:"Results unavailable"});}
+      }
+      if(req.method==="POST"){
+        if(constantToken(req)!=="valid")return json(res,401,{ok:false,error:"Unauthorized Mac"});
+        try{
+          const v=JSON.parse(await readBody(req));
+          if(!validSnapshot(v,"ai-boss-mobility"))return json(res,400,{ok:false,error:"Invalid aggregate"});
+          persist(v,oracleFile());
+          return json(res,200,{ok:true,snapshot:JSON.parse(fs.readFileSync(oracleFile(),"utf8"))});
+        }catch{return json(res,400,{ok:false,error:"Results not accepted"});}
+      }
+      return json(res,405,{ok:false,error:"Method not allowed"});
+    }
     if(route==="/api/ai-boss-os/mac-event" && req.method==="POST"){
       const auth=constantToken(req);
       if(auth==="not-configured")return json(res,503,{ok:false,error:"Private Mac relay not configured"});
@@ -305,4 +333,4 @@ function installMacOS({readBody,json,isAdmin}){
     return json(res,405,{ok:false,error:"Method not allowed"});
   };
 }
-module.exports={installMacOS,acceptMacEvent,dailyReport,pacificDay,constantToken};
+module.exports={installMacOS,acceptMacEvent,dailyReport,pacificDay,constantToken,validSnapshot};
