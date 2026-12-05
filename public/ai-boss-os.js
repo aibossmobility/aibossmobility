@@ -49,6 +49,20 @@ function renderPeriod(date, days) {
  }
 }
 let requestNumber = 0;
+async function loadOracle(request){
+ const ids=["oracle-entries","oracle-evidence","oracle-qa","oracle-risk"];
+ try{
+  const r=await fetch("/api/ai-boss-os/oracle-results",{credentials:"same-origin",cache:"no-store"});
+  const data=await r.json();
+  if(request!==requestNumber)return;
+  const v=data.snapshot;
+  if(!r.ok||!v||v.brand!=="ai-boss-mobility")throw Error("unavailable");
+  text("oracle-entries",v.report_entries);text("oracle-evidence",v.evidence_entries);
+  text("oracle-qa",v.local_qa_passed);text("oracle-risk",v.local_qa_pending+" / "+v.local_failed);
+  text("oracle-freshness","Google Hub read: "+new Date(v.read_at).toLocaleString()+" · Latest dated entry: "+(v.latest_report_date||"unknown")+(Date.now()-Date.parse(v.read_at)>2*3600000?" · Stale; refresh pending":""));
+ }catch{if(request===requestNumber){ids.forEach(id=>text(id,"—"));text("oracle-freshness","Private ledger snapshot unavailable; no totals inferred.");}}
+}
+
 async function load(){
  const request = ++requestNumber;
  const date=$("report-date").value;
@@ -64,6 +78,7 @@ async function load(){
  if(!response.ok||!data.ok)throw Error(data.error||"Daily report is unavailable.");
  $("login").hidden=true;$("workspace").hidden=false;
  renderPeriod(date, data.days);
+ void loadOracle(request);
  text("proof",data.mac.worker_proof?.proof_records ?? "—");
  text("voice",String(data.summary.mac_voice_recaps));
  text("outreach",String(data.summary.private_conversations_dated));
