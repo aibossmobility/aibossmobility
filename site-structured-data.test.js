@@ -7,10 +7,9 @@ const {addStructuredData}=require("./site-structured-data");
 const folder=path.join(__dirname,"public");
 const marker='<script type="application/ld+json" data-source="ai-boss-sitewide">';
 const hidden=new Set(["404","ai-boss-os","project-delivery","media-consents-admin","purchase-support-admin","ai-human-preview","trellis-trial","start"]);
-const expected=["index","meet-brian","consulting-services","explore","journey","glossary",
-  "ai-consulting-east-bay","human-centered-ai-strategy","site-directory",
-  "digital-courses","monthly-website-support","critical-thinking-practice",
-  "responsible-ai","privacy","start-project","ask-brian"];
+const expected=["index","meet-brian","glossary","business-clarity-resources",
+  "purchase-help","refund-policy","critical-thinking-practice",
+  "responsible-ai","privacy","ask-brian"];
 const verified=new Set();
 
 for(const filename of fs.readdirSync(folder).filter(f=>f.endsWith(".html"))){
@@ -37,16 +36,16 @@ for(const filename of fs.readdirSync(folder).filter(f=>f.endsWith(".html"))){
   assert.equal(addStructuredData(updated,route).split(marker).length,2,
     "Must not duplicate schema on a second transformation: "+filename);
   if(route==="/"){
-    assert(graph.some(node=>node["@type"]==="ProfessionalService"));
+    assert(graph.some(node=>node["@type"]==="Organization"));
     assert(graph.some(node=>node["@type"]==="WebSite"));
   }
   if(route==="/meet-brian")assert.equal(page.mainEntity["@id"],
     "https://ai.bossmobilelifecoach.com/meet-brian#brian");
-  if(route==="/consulting-services"){
+  if(route==="/business-clarity-resources"){
     assert.equal(page["@type"],"CollectionPage");
-    assert(updated.includes('"numberOfItems": 13'),"Validate 13 service offers");
+    assert.equal((original.match(/class="abm-buy"/g)||[]).length,4,"Exactly four products in the catalog");
   }
   verified.add(pageName);
 }
 for(const page of expected)assert(verified.has(page),"Expected public page missing schema: "+page);
-console.log("Verified "+verified.size+" public HTML pages, existing service offers, and private-page exclusions.");
+console.log("Verified "+verified.size+" public HTML pages, four-product catalog, and private/retired-page exclusions.");

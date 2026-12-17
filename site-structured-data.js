@@ -3,7 +3,7 @@
 const SITE="https://ai.bossmobilelifecoach.com";
 const ORG=SITE+"/#organization", WEB=SITE+"/#website", PERSON=SITE+"/meet-brian#brian";
 const HIDDEN=new Set(["/404","/ai-boss-os","/project-delivery","/media-consents-admin","/purchase-support-admin","/ai-human-preview","/trellis-trial","/start"]);
-const COLLECTIONS=new Set(["/consulting-services","/digital-courses","/monthly-website-support","/site-directory"]);
+const COLLECTIONS=new Set(["/business-clarity-resources","/community/library-bookstore"]);
 function attr(tag,name){
   const m=new RegExp("(?:^|\\s)"+name+"\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')","i").exec(tag);
   return m?(m[1]===undefined?m[2]:m[1]):"";
@@ -47,8 +47,8 @@ function addStructuredData(html,requestPath){
   if(route==="/meet-brian")page.mainEntity={"@id":PERSON};
   const graph=[page];
   if(route==="/")graph.unshift(
-    {"@type":"ProfessionalService","@id":ORG,name:"AI Boss Mobility Consulting",url:SITE+"/",
-      description:"Human-centered AI strategy, practical consulting, automation and education for entrepreneurs and community organizations.",
+    {"@type":"Organization","@id":ORG,name:"AI Boss Mobility Consulting",url:SITE+"/",
+      description:"Self-directed AI education and four practical Business Clarity digital products for entrepreneurs and community leaders.",
       logo:SITE+"/images/ai-boss-journey-logo.webp",founder:{"@id":PERSON},
       sameAs:["https://www.linkedin.com/in/brian-hill-bossmobility/"]},
     {"@type":"WebSite","@id":WEB,name:"AI Boss Mobility Consulting",url:SITE+"/",

@@ -40,7 +40,7 @@ function installPurchaseSupport({ readBody, json, isAdmin }) {
           id: crypto.randomUUID(), business: "ai_boss_mobility", location_id: LOCATION,
           name, email, issue, service, details, status: "review", created_at: new Date().toISOString()
         });
-        return json(res, 200, { ok: true, message: "Your request is saved for Brian's review. Keep your receipt and do not pay again. No refund, email change, or service delivery has been approved automatically." });
+        return json(res, 200, { ok: true, message: "Your request is saved for Brian's review. Keep your receipt and do not pay again. No refund, email change, or digital product delivery has been approved automatically." });
       } catch {
         return json(res, 503, { ok: false, error: "We could not safely save your request. Email brian@bossmobility.net with your receipt number. Do not pay again." });
       }

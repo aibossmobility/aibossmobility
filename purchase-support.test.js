@@ -15,7 +15,7 @@ const server=http.createServer(async(req,res)=>{await handler(req,res,"/api/purc
 server.listen(0,"127.0.0.1",async()=>{try{
 const base="http://127.0.0.1:"+server.address().port;
 const post=body=>fetch(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-const body={name:"Support Test",email:"buyer@example.com",issue:"delivery",service:"AI Strategy & Planning",details:"Receipt TEST ONLY"};
+const body={name:"Support Test",email:"buyer@example.com",issue:"delivery",service:"Business Clarity Starter",details:"Receipt TEST ONLY"};
 assert.equal((await post({...body,email:"bad"})).status,400);
 assert.equal((await post(body)).status,200);
 assert.equal((await post(body)).status,200);
