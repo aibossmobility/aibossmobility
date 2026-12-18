@@ -299,6 +299,7 @@ function applySecurityHeaders(res){for(const [name,value] of Object.entries(SECU
 http.createServer(async(req,res)=>{
   applySecurityHeaders(res);
   const route=(req.url||"").split("?")[0];
+  if(route==="/executive-hq")return require('./executive-hq/owner-route.cjs').installHQ({isOwner:isBossSsoSession,enabled:process.env.EXECUTIVE_HQ_ENABLED==='true'})(req,res);
   // Owner directive 2026-11-25: no new custom consulting sales during transition.
   // Historical records, customer support, owner tools and educational resources remain intact.
   let salesPath=route;
