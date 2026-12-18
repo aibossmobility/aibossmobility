@@ -2,6 +2,13 @@ const http=require("http");
 const fs=require("fs");
 const path=require("path");
 const {installBossSso,isBossSsoSession}=require("./ai-boss-owner-sso");
+const {installHQ}=require("./executive-hq/owner-route.cjs");
+const {configureTrackerReader}=require("./executive-hq/tracker-evidence.cjs");
+const hqEnabled=process.env.EXECUTIVE_HQ_ENABLED==="true";
+const handleExecutiveHQ=installHQ({
+  isOwner:isBossSsoSession, enabled:hqEnabled,
+  loadEvidence:hqEnabled?configureTrackerReader({credentialJson:process.env.EXECUTIVE_HQ_SHEETS_SERVICE_ACCOUNT_JSON}):undefined
+});
 const {addStructuredData}=require("./site-structured-data");
 const siteMetrics=require("./site-metrics");
 const estimateOffers=require("./public/estimate-offers.json").offers;
@@ -299,7 +306,7 @@ function applySecurityHeaders(res){for(const [name,value] of Object.entries(SECU
 http.createServer(async(req,res)=>{
   applySecurityHeaders(res);
   const route=(req.url||"").split("?")[0];
-  if(route==="/executive-hq")return require('./executive-hq/owner-route.cjs').installHQ({isOwner:isBossSsoSession,enabled:process.env.EXECUTIVE_HQ_ENABLED==='true'})(req,res);
+  if(route==="/executive-hq")return handleExecutiveHQ(req,res);
   // Owner directive 2026-11-25: no new custom consulting sales during transition.
   // Historical records, customer support, owner tools and educational resources remain intact.
   let salesPath=route;

@@ -59,7 +59,7 @@ test('unwired or incomplete evidence remains unknown; source-backed numeric zero
     oversight:{value:NaN,source:'test ledger',asOf:'2026-12-18'}
   })}));
   assert.match(loaded.body,/Verified revenue: 0<small>/);
-  for(const label of ['Paid orders','Completed assignments','Published promotions','Verification']) {
+  for(const label of ['Paid orders','Completed queue assignments','Published promotions recorded','Verification']) {
     assert.match(loaded.body,new RegExp(label+': Unknown'));
   }
 });
