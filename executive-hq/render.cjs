@@ -2,7 +2,7 @@
 // Staged HQ renderer. Not registered with any public server.
 // Host must supply an independently verified owner session and server-side data.
 const escape = v => String(v ?? 'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus}={}) {
+function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus,stripeSnapshot}={}) {
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Frame-Options','DENY');
@@ -22,6 +22,15 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus}={}) {
       return hasValue&&hasText(x?.source)&&hasText(x?.asOf)
         ? escape(x.value)+'<small>'+escape(x.source)+' · '+escape(x.asOf)+'</small>' : 'Unknown';
     };
+    const money=(cents)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+    const pacific=(iso)=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Los_Angeles'}).format(new Date(iso));
+    const stripe=!stripeSnapshot?'':'<div aria-label="Stripe-only snapshot"><h3>Stripe-only snapshot</h3>'+
+      '<p>One connected live account, USD only. This is not total business revenue.</p>'+
+      '<p>Period: '+escape(pacific(stripeSnapshot.from))+' to '+escape(pacific(stripeSnapshot.through))+' Pacific</p>'+
+      '<p>Captured payments: '+escape(stripeSnapshot.paymentCount)+' ('+escape(money(stripeSnapshot.grossUsdCents))+')<br>'+
+      'Successful refunds: '+escape(stripeSnapshot.refundCount)+' ('+escape(money(stripeSnapshot.refundUsdCents))+')<br>'+
+      'After refunds, before fees: '+escape(money(stripeSnapshot.grossUsdCents-stripeSnapshot.refundUsdCents))+'</p>'+
+      '<p><small>Checked '+escape(pacific(stripeSnapshot.checked))+' Pacific. A dated snapshot, not a live feed.</small></p></div>';
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const links = '<a href="#command">Command center</a><a href="#growth">Sales &amp; growth</a><a href="#systems">Systems</a><a href="#oversight">Oversight</a>';
     const card = (key,label,detail) => '<div class="metric"><span>'+label+'</span><div class="figure">'+metric(key)+'</div><p>'+detail+'</p></div>';
@@ -29,7 +38,7 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus}={}) {
     res.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI BOSS | HQ</title><style>'+css+'</style></head><body><main><header><div class="eyebrow">AI Boss Mobility &nbsp; / &nbsp; Papa Life</div><h1>Executive Headquarters</h1><p>Leadership. Intelligence. Execution.</p><p class="badge">Private owner dashboard</p></header><nav aria-label="HQ sections">'+links+'</nav>'+notice+
       '<div class="metrics" aria-label="Business evidence">'+card('revenue','Verified revenue','Matched to actual payment records only.')+card('orders','Paid orders','No estimate fills in for a payment record.')+card('promotions','Published promotions','Distinct published placements recorded in the Tracker.')+card('completed','Completed assignments','Queue completions, not proof of customer fulfillment.')+'</div>'+
       '<div class="grid"><section id="command"><h2>Oracle command center</h2><p>Completed queue assignments: '+metric('completed')+'</p><a href="https://docs.google.com/spreadsheets/d/1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo/edit#gid=902">Open the Assignment Tracker</a></section>'+
-      '<section id="growth"><h2>Sales &amp; growth</h2><p>Published promotions recorded: '+metric('promotions')+'</p><p>Verified revenue: '+metric('revenue')+'</p><p>Paid orders: '+metric('orders')+'</p></section>'+
+      '<section id="growth"><h2>Sales &amp; growth</h2><p>Published promotions recorded: '+metric('promotions')+'</p><p>Verified revenue: '+metric('revenue')+'</p><p>Paid orders: '+metric('orders')+'</p>'+stripe+'</section>'+
       '<section id="systems"><h2>Systems</h2><p>Papa Life OS and AI Boss Mobility OS remain separate. HQ does not change their permissions or workflows.</p><a href="/ai-boss-os">Open AI Boss Mobility OS</a></section>'+
       '<section id="oversight"><h2>Independent oversight</h2><p>Verification: '+metric('oversight')+'</p><p class="warning">Missing evidence is not zero.</p></section></div><footer>Tracker counts reflect recorded evidence. Read timestamps are not payment or publication dates.</footer></main></body></html>');
   }).catch(()=>{res.statusCode=503;res.end('Unavailable');});
