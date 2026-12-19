@@ -1,0 +1,15 @@
+{
+  "name": "ai-boss-hq-staging",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node staging-server.cjs",
+    "test": "node --test *.test.cjs"
+  },
+  "dependencies": {
+    "google-auth-library": "11.4.1"
+  }
+}
