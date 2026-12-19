@@ -1,8 +1,10 @@
 'use strict';
+const {collectAttention} = require('./tracker-attention.cjs');
 const {createSign} = require('node:crypto');
 
 const SHEET_ID = '1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo';
 const QUEUE = "'LIVE ASSIGNMENT STATES'!A1:I";
+const IDENTITIES = "'ASSIGNMENT TRACKER'!A1:B";
 const TRACKER = "'ASSIGNMENT TRACKER'!D1:E";
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
@@ -71,7 +73,7 @@ function evidenceFromRows(queue, tracker, readAt) {
   return evidence;
 }
 
-function configureTrackerReader({credentialJson, tokenProvider, fetcher = fetch, now = Date.now} = {}) {
+function configureTrackerReader({credentialJson, tokenProvider, includeAttention=false, fetcher = fetch, now = Date.now} = {}) {
   if (!credentialJson && typeof tokenProvider !== 'function') return undefined;
   let token, renewAt = 0, cached, cachedAt = -Infinity;
   async function accessToken() {
@@ -107,6 +109,7 @@ function configureTrackerReader({credentialJson, tokenProvider, fetcher = fetch,
     const url = new URL('https://sheets.googleapis.com/v4/spreadsheets/'+SHEET_ID+'/values:batchGet');
     url.searchParams.append('ranges', QUEUE);
     url.searchParams.append('ranges', TRACKER);
+    if (includeAttention) url.searchParams.append('ranges',IDENTITIES);
     url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
     const reply = await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),
       headers:{Authorization:'Bearer '+await accessToken(), Accept:'application/json'}});
@@ -116,10 +119,14 @@ function configureTrackerReader({credentialJson, tokenProvider, fetcher = fetch,
       throw Object.assign(new Error('HQ Tracker read unavailable'),{status:reply.status,error:data?.error});
     }
     const output = await reply.json();
-    if (output?.spreadsheetId !== SHEET_ID || output?.valueRanges?.length !== 2 ||
+    if (output?.spreadsheetId !== SHEET_ID || output?.valueRanges?.length !== (includeAttention?3:2) ||
         !output.valueRanges[0].range?.startsWith("'LIVE ASSIGNMENT STATES'!") ||
         !output.valueRanges[1].range?.startsWith("'ASSIGNMENT TRACKER'!")) throw new Error('Unexpected HQ Tracker response');
     const evidence = evidenceFromRows(output.valueRanges[0].values,output.valueRanges[1].values,now());
+    if (includeAttention && output.valueRanges[2]?.range?.startsWith("'ASSIGNMENT TRACKER'!A1:B")) {
+      const items=collectAttention(output.valueRanges[2].values,output.valueRanges[1].values,now());
+      if (items!==undefined) evidence.attention={items,asOf:new Date(now()).toISOString()};
+    }
     if (!Object.keys(evidence).length) return null;
     cached = evidence;
     cachedAt = now();
