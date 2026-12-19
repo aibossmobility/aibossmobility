@@ -2,6 +2,7 @@
 const http=require('node:http');
 const {config,installStagingAuth,privacy,START}=require('./staging-login.cjs');
 const {installHQ}=require('./owner-route.cjs');
+const {readStripeSnapshot}=require('./stripe-snapshot.cjs');
 const {createTrackerBridge}=require('./tracker-bridge.cjs');
 const {isBossSsoSession}=require('../ai-boss-owner-sso.js');
 const settings=config();
@@ -19,7 +20,7 @@ const trackerBridge=/^\d{15,30}$/.test(publisherSub||'') ? createTrackerBridge({
     return p?.sub===publisherSub && p.email===publisherEmail && p.email_verified===true;
   }
 }) : null;
-const hq=installHQ({isOwner:isBossSsoSession,enabled:true,loadEvidence:trackerBridge?.loadEvidence});
+const hq=installHQ({isOwner:isBossSsoSession,enabled:true,stripeSnapshot:readStripeSnapshot(process.env.HQ_STRIPE_SNAPSHOT_JSON),loadEvidence:trackerBridge?.loadEvidence});
 const host=new URL(settings.origin).host;
 http.createServer(async(req,res)=>{
   try{
