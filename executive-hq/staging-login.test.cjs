@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {config,installStagingAuth}=require('./staging-login.cjs');
 const {OAuth2Client}=require('google-auth-library');
 const env={RAILWAY_ENVIRONMENT_ID:'b0b49912-8d16-4d17-a47b-96ba5ec9d7fb',
- HQ_STAGING_AUTH_ENABLED:'true',HQ_STAGING_ORIGIN:'https://fixture-hq.up.railway.app',
+ HQ_STAGING_AUTH_ENABLED:'true',HQ_STAGING_ORIGIN:'https://hq.bossmobilelifecoach.com',
  HQ_GOOGLE_CLIENT_ID:'fixture.apps.googleusercontent.com',HQ_GOOGLE_CLIENT_SECRET:'fixture-only-secret-value'};
 function harness(){
  const settings=config(env);let requests=0, minted=0, nonce, point=1_000_000;
@@ -19,7 +19,7 @@ function harness(){
  const handle=installStagingAuth({settings,client,now:()=>point,mint:()=>{minted++;return 'fixture-owner-session'}});
  async function get(url,headers={}){
   const res={statusCode:200,out:{},setHeader(k,v){this.out[k]=v;},end(s){this.body=s;}};
-  const handled=await handle({url,method:'GET',headers:{host:'fixture-hq.up.railway.app',...headers}},res);
+  const handled=await handle({url,method:'GET',headers:{host:'hq.bossmobilelifecoach.com',...headers}},res);
   return {...res,handled};
  }
  async function start(){
@@ -29,9 +29,9 @@ function harness(){
  }
  return {get,start,requests:()=>requests,minted:()=>minted,tick:ms=>{point+=ms},setClaim:v=>{verified=v}};
 }
-test('only the exact private-stage environment and an explicit HTTPS provider origin can configure login',()=>{
+test('only the exact private-stage environment and the approved HTTPS HQ origin can configure login',()=>{
  assert.ok(config(env));
- for(const bad of [{RAILWAY_ENVIRONMENT_ID:'production'},{HQ_STAGING_AUTH_ENABLED:'false'},{HQ_STAGING_ORIGIN:'http://fixture-hq.up.railway.app'},{HQ_STAGING_ORIGIN:'https://fixture-hq.up.railway.app/other'},{HQ_GOOGLE_CLIENT_SECRET:''}]){
+ for(const bad of [{RAILWAY_ENVIRONMENT_ID:'production'},{HQ_STAGING_AUTH_ENABLED:'false'},{HQ_STAGING_ORIGIN:'http://hq.bossmobilelifecoach.com'},{HQ_STAGING_ORIGIN:'https://hq.bossmobilelifecoach.com/other'},{HQ_STAGING_ORIGIN:'https://fixture-hq.up.railway.app'},{HQ_STAGING_ORIGIN:'https://bossmobilelifecoach.com'},{HQ_GOOGLE_CLIENT_SECRET:''}]){
   assert.equal(config({...env,...bad}),null);
  }
 });
