@@ -1,0 +1,46 @@
+name: Refresh private HQ Tracker totals
+on:
+  push:
+    branches: [hq-tracker-sync]
+    paths: ['.github/hq-tracker-sync.request']
+permissions: {}
+concurrency:
+  group: private-hq-tracker-refresh
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          sparse-checkout: executive-hq
+      - id: sheets
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: projects/134251929472/locations/global/workloadIdentityPools/hq-tracker-sync/providers/github
+          service_account: hq-assignment-tracker-viewer@nomadic-mesh-471320-s3.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+      - id: hq
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: projects/134251929472/locations/global/workloadIdentityPools/hq-tracker-sync/providers/github
+          service_account: hq-assignment-tracker-viewer@nomadic-mesh-471320-s3.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: https://hq.bossmobilelifecoach.com/internal/hq/tracker-snapshot
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Read and publish verified aggregate totals
+        env:
+          HQ_TRACKER_GOOGLE_ACCESS_TOKEN: ${{ steps.sheets.outputs.access_token }}
+          HQ_TRACKER_GOOGLE_ID_TOKEN: ${{ steps.hq.outputs.id_token }}
+        run: node executive-hq/tracker-publisher.cjs
