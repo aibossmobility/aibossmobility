@@ -21,6 +21,9 @@ http.createServer(async(req,res)=>{
       privacy(res);res.statusCode=403;res.setHeader('Content-Type','text/html; charset=utf-8');
       return res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Private Headquarters</title><h1>Owner sign-in required</h1><p><a href="'+START+'">Sign in with Google</a></p></html>');
     }
+    if(req.method==='GET'&&route==='/'){
+      privacy(res);res.statusCode=303;res.setHeader('Location','/executive-hq');return res.end();
+    }
     if(req.method==='GET'&&route==='/ai-boss-os'){
       privacy(res);if(!isBossSsoSession(req)){res.statusCode=403;return res.end('Forbidden');}
       res.statusCode=303;res.setHeader('Location','https://ai.bossmobilelifecoach.com/ai-boss-os');return res.end();
