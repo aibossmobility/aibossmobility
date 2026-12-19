@@ -71,10 +71,15 @@ function evidenceFromRows(queue, tracker, readAt) {
   return evidence;
 }
 
-function configureTrackerReader({credentialJson, fetcher = fetch, now = Date.now} = {}) {
-  if (!credentialJson) return undefined;
+function configureTrackerReader({credentialJson, tokenProvider, fetcher = fetch, now = Date.now} = {}) {
+  if (!credentialJson && typeof tokenProvider !== 'function') return undefined;
   let token, renewAt = 0, cached, cachedAt = -Infinity;
   async function accessToken() {
+    if (typeof tokenProvider === 'function') {
+      const access=await tokenProvider();
+      if (typeof access !== 'string' || !access || /\s/.test(access)) throw new Error('Missing short-lived Google credential');
+      return access;
+    }
     const at = now();
     if (token && at < renewAt) return token;
     const account = JSON.parse(credentialJson);
