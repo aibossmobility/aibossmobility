@@ -33,7 +33,7 @@ function config(env=process.env){
   if(env.RAILWAY_ENVIRONMENT_ID!=='b0b49912-8d16-4d17-a47b-96ba5ec9d7fb'||
      env.HQ_STAGING_AUTH_ENABLED!=='true')return null;
   const origin=env.HQ_STAGING_ORIGIN;
-  if(!/^https:\/\/[a-z0-9-]+\.up\.railway\.app$/.test(origin||'')||
+  if(origin!=='https://hq.bossmobilelifecoach.com'||
      !/^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$/.test(env.HQ_GOOGLE_CLIENT_ID||'')||
      typeof env.HQ_GOOGLE_CLIENT_SECRET!=='string'||env.HQ_GOOGLE_CLIENT_SECRET.length<16)return null;
   return {origin,clientId:env.HQ_GOOGLE_CLIENT_ID,clientSecret:env.HQ_GOOGLE_CLIENT_SECRET};
