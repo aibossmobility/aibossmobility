@@ -1,0 +1,32 @@
+AI FOLLOW-UP FOR SMALL BUSINESS
+AI Boss Mobility | Practice worksheet
+
+Use a fictional customer and sample details. No contact data, passwords, or payment information.
+
+1. DRAFT (10 min)
+   Sample inquiry:
+   Approved facts to use:
+   What is unknown or off limits:
+   Draft one reply:
+
+   Starter prompt: Draft a friendly reply in no more than three sentences using only the facts below. If a price, time, or policy is missing, do not invent it. Ask a useful question instead. Return a draft only.
+
+2. REVIEW (10 min)
+   Did it answer the actual question?
+   Did it invent a price, date, policy, or promise?
+   Is the next step clear, and does it sound like me?
+   Decision: revise / hold / approved for manual send.
+   Reviewer:
+
+3. LOG (10 min)
+   Inquiry reference:
+   Status: new / draft ready / approved / sent / waiting.
+   Owner:
+   Next action and due date:
+   Sent time, if actually sent:
+
+TEST BEFORE REUSING
+   Normal inquiry: draft is accurate and easy to answer.
+   Missing price or date: draft asks a question instead of guessing.
+   Sensitive information: stop, remove the information, and review manually.
+   No message is sent during practice.
