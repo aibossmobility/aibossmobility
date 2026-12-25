@@ -43,3 +43,12 @@ body:has(main>#packages) .item{padding:18px;min-width:0;overflow-wrap:anywhere}
  body:has(main>#packages) .panel{padding:18px}
 }
 @media(max-width:420px){body:has(main>#packages) #packages .grid,.map nav{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the existing promise legible on its original dark-green hero. */
+body:has(main>#packages) .hero .promise{color:inherit}
+/* On narrow screens reserve room for the existing price and native disclosure marker. */
+@media(max-width:730px){
+ .package-list .offer summary{padding:.95rem .35rem}
+ .package-list .offer summary span{display:inline-block;width:calc(100% - 4.7rem);vertical-align:top}
+ .package-list .offer summary strong{float:none;display:inline-block;width:3.5rem;margin:0;vertical-align:top;text-align:right;white-space:nowrap}
+}
