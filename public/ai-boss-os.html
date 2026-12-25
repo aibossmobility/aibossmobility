@@ -52,6 +52,51 @@ footer{text-align:center;margin:35px 0;color:#58635c}
 @media(max-width:740px){.metrics,.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.metrics,.two{grid-template-columns:1fr}}
 .sso-link{display:inline-block;border-radius:8px;background:#145b35;color:#fff!important;font-weight:750;padding:12px 18px;text-decoration:none}.sso-link:focus-visible{outline:3px solid #f9cd3e;outline-offset:2px}
+
+/* Shared spacious rhythm, adapted to a private dashboard.
+   No workspace visibility, authentication, data, or control changes. */
+:root{--os-page:1200px;--os-gutter:40px;--os-section:70px;--os-gap:24px}
+.container{width:min(calc(100% - 2 * var(--os-gutter)),var(--os-page));max-width:none;padding-inline:0}
+.header{padding:54px 0 35px}
+.header p:not(.brandline){max-width:730px;line-height:1.65}
+.header a{display:inline-block;min-height:44px;padding-block:10px;margin-right:14px}
+main.container{padding-block:32px var(--os-section)}
+.os-banner{margin-bottom:var(--os-gap);border-radius:16px}
+.panel{min-width:0;padding:28px;margin-bottom:var(--os-gap)}
+#workspace>.panel[aria-label="Private communication center"]{max-width:none!important;margin:0 0 var(--os-gap)!important}
+.metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--os-gap);margin-top:22px}
+.metric{min-width:0;padding:22px;overflow-wrap:anywhere}
+.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--os-gap)}
+#workspace>.two{margin-bottom:var(--os-gap)}
+#workspace>.two .panel{margin-bottom:0}
+#period-overview{padding-block:24px}
+.report-table{max-width:100%;margin-bottom:24px}
+.report-table table{min-width:700px}
+.report-table th,.report-table td{padding:10px 12px}
+.report-table button{min-height:44px}
+form{gap:16px}
+input,#report-period,button,.sso-link{min-height:44px}
+#controls label,#controls button{min-width:0}
+#controls input,#controls select{width:100%;max-width:100%}
+footer{margin:0 auto var(--os-section);padding-inline:var(--os-gutter)}
+footer .container{width:min(100%,var(--os-page))}
+@media(max-width:900px){
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:730px){
+ :root{--os-gutter:20px;--os-section:48px;--os-gap:24px}
+ .header{padding:40px 0 26px}
+ main.container{padding-top:24px}
+ .panel{padding:20px}
+ .two{grid-template-columns:minmax(0,1fr)}
+ #controls{width:100%}
+}
+@media(max-width:440px){
+ .metrics{grid-template-columns:minmax(0,1fr)}
+ .metric{padding:18px}
+ #controls label,#controls button{flex:1 1 100%}
+ .panel{padding:18px}
+}
 </style>
 <script src="/ai-boss-os.js?v=20261205-oracle-results" defer></script>
 <script src="/personal-album.js?v=20261213" defer></script>
