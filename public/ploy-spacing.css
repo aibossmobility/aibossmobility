@@ -1,0 +1,45 @@
+/* Shared spacing rhythm; existing AI Boss colors, layout functions, and content stay intact. */
+:root{--abm-page:1200px;--abm-gutter:40px;--abm-header-gutter:48px;--abm-section:70px;--abm-hero-top:76px;--abm-hero-bottom:48px;--abm-card-gap:24px}
+.container{width:min(calc(100% - 2 * var(--abm-gutter)),var(--abm-page))}
+.site-header .header-inner{width:min(calc(100% - 2 * var(--abm-header-gutter)),1390px)}
+.topbar,.footer:has(>nav){padding-inline:max(var(--abm-header-gutter),calc((100% - 1390px)/2))}
+.entrance-copy{width:min(calc(100% - 2 * var(--abm-gutter)),var(--abm-page));max-width:none;margin-inline:auto;padding:var(--abm-hero-top) 0 var(--abm-hero-bottom)}
+.entrance-copy h1,.entrance-copy h2,.entrance-copy>.eyebrow{max-width:730px}
+.entrance-copy>p:not(.eyebrow){max-width:730px;font-size:19px;line-height:1.65;margin-bottom:30px}
+.commons,.invitation{padding:var(--abm-section) var(--abm-gutter)}
+.map{max-width:var(--abm-page);margin-top:30px;border-radius:18px}
+/* Keep original map aspect ratio so existing location hotspots stay aligned. */
+.resource-links{gap:12px var(--abm-card-gap);padding:30px var(--abm-gutter)}
+.room-heading{padding:var(--abm-hero-top) var(--abm-gutter) var(--abm-hero-bottom)}
+.room-heading>p:not(.eyebrow){max-width:730px;font-size:19px;line-height:1.65}
+.station,.package-list{width:min(calc(100% - 2 * var(--abm-gutter)),840px);margin:var(--abm-section) auto;padding:22px}
+.room-nav{padding:35px var(--abm-gutter)}
+.workshop-hero{padding:var(--abm-hero-top) var(--abm-gutter) var(--abm-hero-bottom)}
+.workshop-hero p:not(.eyebrow):not(.workshop-note){max-width:730px;font-size:19px;line-height:1.65}
+.workshop-hero .button{margin-top:12px}
+body:not(.human-home) .site-hero,.practice-hero{padding-block:var(--abm-hero-top) var(--abm-hero-bottom)}
+.site-hero p,.practice-hero p:not(.eyebrow){max-width:730px;line-height:1.65}
+.site-hero .buttons,.twin-actions{gap:12px 24px;margin-top:30px}
+.compact-section,.practice{padding-block:var(--abm-section)}
+.garden-values{width:min(calc(100% - 2 * var(--abm-gutter)),var(--abm-page));margin:var(--abm-section) auto;padding:22px}
+.garden-compass,.garden-steps,.garden-room-grid,.next-actions-grid{gap:var(--abm-card-gap)}
+.garden-value,.garden-room-body,.next-card{padding:22px}
+/* Self-contained four-product catalog has its own style sheet, so scope its grid explicitly. */
+body:has(main>#packages) main{width:min(calc(100% - 2 * var(--abm-gutter)),var(--abm-page));max-width:none;padding:24px 0 var(--abm-section)}
+body:has(main>#packages) .hero{padding:var(--abm-hero-top) var(--abm-gutter) var(--abm-hero-bottom)}
+body:has(main>#packages) .hero p{max-width:730px}
+body:has(main>#packages) .hero nav{margin-top:30px;gap:12px 24px}
+body:has(main>#packages) .panel{margin-top:var(--abm-section);padding:22px}
+body:has(main>#packages) .grid{gap:var(--abm-card-gap)}
+body:has(main>#packages) #packages .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body:has(main>#packages) .item{padding:18px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:1040px){body:has(main>#packages) #packages .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:730px){
+ :root{--abm-gutter:20px;--abm-header-gutter:20px;--abm-section:48px;--abm-hero-top:54px;--abm-hero-bottom:35px}
+ .entrance-copy{padding-block:var(--abm-hero-top) var(--abm-hero-bottom)}
+ .station,.package-list{padding:18px}
+ body:not(.human-home) .site-hero{padding-block:var(--abm-hero-top) var(--abm-hero-bottom)!important}
+ body:has(main>#packages) .hero{padding:var(--abm-hero-top) var(--abm-gutter) var(--abm-hero-bottom)}
+ body:has(main>#packages) .panel{padding:18px}
+}
+@media(max-width:420px){body:has(main>#packages) #packages .grid,.map nav{grid-template-columns:minmax(0,1fr)}}
