@@ -20,3 +20,16 @@ test('authorized bridge transport and denial of extra data',async()=>{
  }});
  assert.deepEqual((await b.loadEvidence()).marketing.snapshot,fixture);
 });
+
+test('additional profiles are separate, source-backed, optional, and strict',()=>{
+ const {validSocial}=require('./marketing-snapshot.cjs');
+ const social={version:1,checked:'2026-12-26T16:38:00Z',instagramAiBoss:{followers:42,source:'public-profile'},linkedinAiBoss:{followers:900,source:'public-profile+buffer',sampleFrom:'2026-11-26',sampleThrough:'2026-12-25',samplePosts:3,likes:5,comments:1,likesReported:3,commentsReported:3},linkedinPapa:{followers:12,source:'public-page'}};
+ const header=['CURRENT STATE','PROOF / TEST'], row=['HQ MARKETING SNAPSHOT V1',JSON.stringify(fixture)], extra=['HQ SOCIAL COVERAGE V1',JSON.stringify(social)];
+ assert.equal(validSocial(social,now),true);
+ for(const x of [{...social,unknown:'data'},{...social,checked:'2030-01-01T00:00:00Z'},{...social,linkedinAiBoss:{...social.linkedinAiBoss,commentsReported:4}},{...social,instagramAiBoss:{...social.instagramAiBoss,followers:-1}}])assert.equal(validSocial(x,now),false);
+ const combined=marketingFromRows([header,row,extra],now);assert.deepEqual(combined.additionalChannels,social);assert.equal(validMarketing(combined,now),true);
+ assert.equal(marketingFromRows([header,row,extra,extra],now).additionalChannels,undefined);
+ assert.equal(marketingFromRows([header,row],now).additionalChannels,undefined);
+ const html=renderMarketing(combined,String,now);
+ for(const tag of ['AI Boss Instagram (@aibossmobility)','AI Boss LinkedIn (brian-hill-bossmobility)','Papa Life LinkedIn (papalifecoach Page)','Not complete profile analytics'])assert.ok(html.includes(tag));
+});
