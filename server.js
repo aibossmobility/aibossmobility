@@ -4,6 +4,7 @@ const path=require("path");
 const {installBossSso,isBossSsoSession}=require("./ai-boss-owner-sso");
 const {addStructuredData}=require("./site-structured-data");
 const siteMetrics=require("./site-metrics");
+const albumFeedback=require("./album-feedback");
 const estimateOffers=require("./public/estimate-offers.json").offers;
 const findEstimateOffer=id=>estimateOffers.find(offer=>offer.id===id);
 const {qualifySmartOutreach}=require("./smart-outreach-qualifier");
@@ -326,6 +327,8 @@ http.createServer(async(req,res)=>{
   }
   if(req.method==="POST"&&route==="/api/site-traffic/event")return siteMetrics.acceptEvent(req,res);
   if(req.method==="GET"&&route==="/api/site-traffic/report")return siteMetrics.serveReport(req,res,isBossSsoSession(req));
+  if(route==="/api/music-feedback/event"&&["OPTIONS","POST"].includes(req.method))return albumFeedback.accept(req,res);
+  if(route==="/api/music-feedback/report"&&req.method==="GET")return albumFeedback.serve(req,res,isBossSsoSession(req));
   // The Trellis trial is an AI Boss-only, reversible, default-off module.
   const trellisOn=process.env.TRELLIS_TRIAL_ENABLED==="true" && Date.now()<Date.parse("2026-12-01T00:00:00-08:00");
   if(route==="/trellis-trial" || route==="/trellis-trial.html" || route==="/api/trellis-trial"){
