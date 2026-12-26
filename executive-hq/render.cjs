@@ -1,4 +1,5 @@
 'use strict';
+const {renderMarketing}=require('./marketing-snapshot.cjs');
 // Staged HQ renderer. Not registered with any public server.
 // Host must supply an independently verified owner session and server-side data.
 const escape = v => String(v ?? 'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,7 +61,7 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus,stripeSnapsho
       '<nav class="floor" aria-label="HQ sections">'+room('command','01','Oracle command center','Assignment Tracker &amp; queue evidence')+room('growth','02','Sales &amp; growth','Published promotions &amp; payment evidence')+room('systems','03','Systems','Two separate operating systems')+room('oversight','04','Independent oversight','Evidence standards &amp; verification')+'</nav></section>'+
       '<section class="console" aria-labelledby="evidence-title"><div class="console-head"><div><h2 id="evidence-title">Evidence board</h2><p>Reported separately by source.</p></div></div><div class="metrics">'+row('completed','Completed assignments','Queue completions, not customer fulfillment.')+row('promotions','Published promotions','Distinct placements recorded in the Tracker.')+row('orders','Paid orders','Requires verified payment records.')+row('revenue','Verified revenue','No estimate is shown when records are missing.')+'</div></section></div>'+
       '<div class="details"><section class="detail c-command" id="command"><h2>Oracle command center</h2><p>Completed queue assignments: '+metric('completed')+'</p><a href="https://docs.google.com/spreadsheets/d/1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo/edit#gid=902">Open the Assignment Tracker</a></section>'+
-      '<section class="detail c-growth" id="growth"><h2>Sales &amp; growth</h2><p>Published promotions recorded: '+metric('promotions')+'</p><p>Verified revenue: '+metric('revenue')+'</p><p>Paid orders: '+metric('orders')+'</p>'+stripeView+'</section>'+
+      '<section class="detail c-growth" id="growth"><h2>Sales &amp; growth</h2><p>Published promotions recorded: '+metric('promotions')+'</p><p>Verified revenue: '+metric('revenue')+'</p><p>Paid orders: '+metric('orders')+'</p>'+stripeView+renderMarketing(evidence?.marketing?.snapshot,escape)+'</section>'+
       '<section class="detail c-systems" id="systems"><h2>Systems</h2><p>Papa Life OS and AI Boss Mobility OS remain separate. HQ does not change their permissions or workflows.</p><a href="/ai-boss-os">Open AI Boss Mobility OS</a></section>'+
       '<section class="detail c-oversight" id="oversight"><h2>Independent oversight</h2><p>Verification: '+metric('oversight')+'</p><p class="warning">Missing evidence is not zero.</p></section></div><footer class="footer">Tracker counts reflect recorded evidence. Read timestamps are not payment or publication dates.</footer></main></body></html>');
   }).catch(()=>{res.statusCode=503;res.end('Unavailable');});
