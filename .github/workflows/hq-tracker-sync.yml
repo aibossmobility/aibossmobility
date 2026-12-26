@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          ref: db8d995d09dc0e2f6846be63aade4055af8e3256
+          ref: 648443a18ab3d863a8903eae5059cea15ad699ef
           persist-credentials: false
           sparse-checkout: executive-hq
       - id: sheets
