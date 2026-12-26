@@ -1,5 +1,6 @@
 'use strict';
 const {collectAttention} = require('./tracker-attention.cjs');
+const {marketingFromRows}=require('./marketing-snapshot.cjs');
 const {createSign} = require('node:crypto');
 
 const SHEET_ID = '1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo';
@@ -127,6 +128,8 @@ function configureTrackerReader({credentialJson, tokenProvider, includeAttention
       const items=collectAttention(output.valueRanges[2].values,output.valueRanges[1].values,now());
       if (items!==undefined) evidence.attention={items,asOf:new Date(now()).toISOString()};
     }
+    const marketing=marketingFromRows(output.valueRanges[1].values,now());
+    if(marketing)evidence.marketing={snapshot:marketing,asOf:new Date(now()).toISOString()};
     if (!Object.keys(evidence).length) return null;
     cached = evidence;
     cachedAt = now();
