@@ -44,6 +44,7 @@ for(const filename of fs.readdirSync(folder).filter(f=>f.endsWith(".html"))){
   if(route==="/business-clarity-resources"){
     assert.equal(page["@type"],"CollectionPage");
     assert.equal((original.match(/class="abm-buy"/g)||[]).length,4,"Exactly four products in the catalog");
+    assert.equal((original.match(/class="abm-listen-free" href="https:\/\/www\.briankeithhill\.com\/ai-boss\/music\/"/g)||[]).length,1,"Listen Free must point to the AI Boss B.I.G. IMPACT album");
   }
   verified.add(pageName);
 }
