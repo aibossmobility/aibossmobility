@@ -95,3 +95,10 @@ p { margin: 0 0 1.1rem; }
   .station, .package-list { margin-inline: 1rem; }
 }
 @media (max-width: 380px) { .hotspot { white-space: normal; font-size: .75rem; } }
+
+/* Optional provider resources: readable measure and separated actions, homepage only. */
+#optional-provider-resources > p { max-width: 70ch; margin-inline: auto; }
+#optional-provider-resources > h3 { margin-top: clamp(1.75rem, 4vw, 3rem); }
+#optional-provider-resources > a { margin: .5rem .35rem; max-width: 100%; }
+#optional-provider-resources > a:not(.button) { display: block; margin: .8rem auto; width: fit-content; }
+#optional-provider-resources > p:last-child { margin-top: 1.5rem; }
