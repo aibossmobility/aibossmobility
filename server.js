@@ -300,6 +300,13 @@ function applySecurityHeaders(res){for(const [name,value] of Object.entries(SECU
 http.createServer(async(req,res)=>{
   applySecurityHeaders(res);
   const route=(req.url||"").split("?")[0];
+  // Owner-approved BossMobility.net pilot: isolate this hostname from the
+  // existing AI Boss / Papa Life routes, leave all payments and APIs unchanged.
+  if (["GET","HEAD"].includes(req.method) && require("./sales-assistant-home").isPilotHome(req.headers.host,route)){
+    const page=fs.readFileSync(path.join(root,"sales-assistant-pilot.html"));
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex"});
+    return res.end(req.method==="HEAD"?"":page);
+  }
   // Owner directive 2026-11-25: no new custom consulting sales during transition.
   // Historical records, customer support, owner tools and educational resources remain intact.
   let salesPath=route;
