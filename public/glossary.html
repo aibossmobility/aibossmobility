@@ -45,7 +45,7 @@
         <label for="email">Email</label><input id="email" name="email" type="email" required>
         <label for="organization">Organization or project <span style="font-weight:400">(optional)</span></label><input id="organization" name="organization">
         <label for="need">What are you trying to understand or accomplish with AI? <span style="font-weight:400">(optional)</span></label><textarea id="need" name="need" rows="3"></textarea>
-        <button class="btn btn-primary" type="submit">Open My Free Guide</button>
+        <div hidden aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><label style="font-weight:normal"><input style="width:auto" type="checkbox" name="follow_up_consent"> Brian may reply about my request (optional). No marketing signup.</label><button class="btn btn-primary" type="submit">Open My Free Guide</button>
         <p class="privacy-note">Getting this guide does not automatically sign you up for marketing emails.</p>
         <div id="status" class="status" role="status"></div>
       </form>
@@ -112,11 +112,15 @@ form.addEventListener('submit',async(e)=>{
   const payload=Object.fromEntries(new FormData(form).entries());
   status.textContent='Opening your guide…';
   try{
-    await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  }catch(_){}
+    payload.follow_up_consent=form.elements.follow_up_consent.checked;
+    const response=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const receipt=await response.json();
+    if(!response.ok||receipt.saved!==true)throw Error('Request not saved');
+    status.textContent='Your request is saved for review.';
+  }catch(_){status.textContent='Your guide is available, but your request was not confirmed saved. Please email Brian if you need help.';}
   localStorage.setItem('aibossmobility_guide_access','1');
   guide.classList.add('visible');
-  status.textContent='Your guide is open below.';
+  status.textContent+=' Your guide is open below.';
   guide.scrollIntoView({behavior:'smooth'});
 });
 if(localStorage.getItem('aibossmobility_guide_access')==='1'){guide.classList.add('visible');}
