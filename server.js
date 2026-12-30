@@ -15,6 +15,7 @@ const port=process.env.PORT||3000;
 const incomingReview=require("./incoming-review");
 const intakeDirectory=process.env.RAILWAY_VOLUME_MOUNT_PATH||path.join(__dirname,"data");
 const guideQueue=incomingReview.createQueue(intakeDirectory);
+const pilotQueue=incomingReview.createQueue(intakeDirectory,()=>Date.now(),"pilot");
 const guideOrigins=new Set(["https://ai.bossmobilelifecoach.com","https://www.bossmobility.net","https://bossmobility.net"]);
 const guideHosts=new Set([...guideOrigins].map(url=>new URL(url).hostname));
 const guideRate=new Map();
@@ -77,10 +78,20 @@ async function handleGuideLead(req,res){
     return json(res,200,{ok:true,saved:true,duplicate:result.duplicate,external_acknowledged:delivered,follow_up_review_pending:true});
   }catch(err){console.error("Guide record could not be saved");return json(res,503,{ok:false,error:"We could not safely save your request. The guide is still available; email Brian if you need help."});}
 }
+async function handlePilotInquiry(req,res){
+  const gate=guideRequestAllowed(req);
+  if(gate!==200)return json(res,gate,{ok:false,error:gate===429?"Please try later or email info@bossmobility.net.":"Please submit from the AI Boss Mobility website."});
+  let body;try{body=JSON.parse(await readBody(req)||"{}");}catch{return json(res,400,{ok:false,error:"Invalid request. Please check your form or email info@bossmobility.net."});}
+  try{
+    const result=pilotQueue.save(body);
+    if(result.error)return json(res,result.status,{ok:false,error:result.error});
+    return json(res,200,{ok:true,saved:true,duplicate:result.duplicate,reply_requested:result.record.follow_up_consent===true,message:result.record.follow_up_consent===true?"Your inquiry is saved for review. You have requested a one-time reply about this inquiry. No purchase or marketing enrollment.":"Your feedback is saved for review. No personal reply was requested. No purchase or marketing enrollment."});
+  }catch{console.error("Pilot inquiry could not be saved");return json(res,503,{ok:false,error:"We could not confirm that the inquiry was saved. Please email info@bossmobility.net instead."});}
+}
 async function handleWebsiteInquiryReview(req,res){
   if(!isBossSsoSession(req))return json(res,401,{ok:false,error:"Unauthorized"});
   try{
-    return json(res,200,{ok:true,guide_requests:guideQueue.list(),purchase_support:incomingReview.readRecords(path.join(intakeDirectory,"purchase-support.ndjson")).reverse(),notes:"All submissions are unverified. Review consent and identity before contacting anyone."});
+    return json(res,200,{ok:true,pilot_inquiries:pilotQueue.list(),guide_requests:guideQueue.list(),purchase_support:incomingReview.readRecords(path.join(intakeDirectory,"purchase-support.ndjson")).reverse(),notes:"All submissions are unverified. Review consent and identity before contacting anyone."});
   }catch{return json(res,503,{ok:false,error:"Review records could not be read."});}
 }
 
@@ -397,6 +408,7 @@ http.createServer(async(req,res)=>{
   if(req.method==="GET"&&route==="/api/gemini-voice/status")return json(res,200,{available:false});
   if(req.method==="POST"&&route==="/api/gemini-voice/session")return json(res,410,{ok:false,error:"Gemini voice is disconnected."});
   if(req.method==="GET"&&route==="/api/website-inquiry-review")return handleWebsiteInquiryReview(req,res);
+  if(req.method==="POST"&&route==="/api/sales-assistant-inquiry")return handlePilotInquiry(req,res);
   if(req.method==="POST"&&route==="/api/guide")return handleGuideLead(req,res);
   if(req.method==="POST"&&route==="/api/business-intake")return handleBusinessIntake(req,res);
   if(req.method==="POST"&&route==="/api/media-ai-consent")return handleMediaAiConsent(req,res);
