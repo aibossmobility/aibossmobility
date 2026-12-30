@@ -2,6 +2,7 @@
 const http=require('node:http');
 const {config,installStagingAuth,privacy,START}=require('./staging-login.cjs');
 const {installHQ}=require('./owner-route.cjs');
+const {isMusicView}=require('./music-snapshot.cjs');
 const {readStripeSnapshot}=require('./stripe-snapshot.cjs');
 const {createTrackerBridge}=require('./tracker-bridge.cjs');
 const {isBossSsoSession}=require('../ai-boss-owner-sso.js');
@@ -30,7 +31,7 @@ http.createServer(async(req,res)=>{
     const route=String(req.url||'').split('?')[0];
     if(req.method==='GET'&&(route==='/'||route==='/executive-hq')&&!isBossSsoSession(req)){
       privacy(res);res.statusCode=403;res.setHeader('Content-Type','text/html; charset=utf-8');
-      return res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Private Headquarters</title><h1>Owner sign-in required</h1><p><a href="'+START+'">Sign in with Google</a></p></html>');
+      return res.end('<!doctype html><html lang="en"><meta charset="utf-8"><title>Private Headquarters</title><h1>Owner sign-in required</h1><p><a href="'+START+(isMusicView(req.url)?'?view=music':'')+'">Sign in with Google</a></p></html>');
     }
     if(req.method==='GET'&&route==='/'){
       privacy(res);res.statusCode=303;res.setHeader('Location','/executive-hq');return res.end();

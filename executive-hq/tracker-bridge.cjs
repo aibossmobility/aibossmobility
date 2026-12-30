@@ -1,6 +1,7 @@
 'use strict';
 const {validAttention}=require('./tracker-attention.cjs');
 const {validMarketing}=require('./marketing-snapshot.cjs');
+const {validMusic}=require('./music-snapshot.cjs');
 const INTAKE = '/internal/hq/tracker-snapshot';
 const ORIGIN = 'https://hq.bossmobilelifecoach.com';
 const MAX_BODY = 8192;
@@ -14,7 +15,7 @@ const tokenOK = token => typeof token === 'string' && token.length <= 4096 && /^
 
 function parseSnapshot(obj, now) {
   if (!obj || obj.version !== 1 || !obj.metrics || typeof obj.metrics !== 'object' ||
-    Array.isArray(obj.metrics) || Object.keys(obj).some(k => !['version','readAt','metrics','attention','marketing'].includes(k)) ||
+    Array.isArray(obj.metrics) || Object.keys(obj).some(k => !['version','readAt','metrics','attention','marketing','music'].includes(k)) ||
     !Number.isSafeInteger(obj.readAt) || obj.readAt > now + 15_000 ||
     now - obj.readAt >= ACCEPT_WINDOW_MS) return null;
   const keys = Object.keys(obj.metrics);
@@ -22,11 +23,13 @@ function parseSnapshot(obj, now) {
     !Number.isSafeInteger(obj.metrics[k]) || obj.metrics[k] < 0)) return null;
   if (Object.hasOwn(obj,'attention')&&!validAttention(obj.attention))return null;
   if(Object.hasOwn(obj,'marketing')&&!validMarketing(obj.marketing,now))return null;
+  if(Object.hasOwn(obj,'music')&&!validMusic(obj.music))return null;
   const evidence=Object.fromEntries(keys.map(k => [k, {
     value: obj.metrics[k], source: METRICS[k], asOf: new Date(obj.readAt).toISOString(),
   }]));
   if (Object.hasOwn(obj,'attention'))evidence.attention={items:obj.attention,asOf:new Date(obj.readAt).toISOString()};
   if(Object.hasOwn(obj,'marketing'))evidence.marketing={snapshot:obj.marketing,asOf:new Date(obj.readAt).toISOString()};
+  if(Object.hasOwn(obj,'music'))evidence.music={snapshot:obj.music,asOf:new Date(obj.readAt).toISOString()};
   return {readAt:obj.readAt,evidence};
 }
 function createTrackerBridge({verifyPublisher, now=Date.now}={}) {
@@ -68,7 +71,7 @@ function createTrackerBridge({verifyPublisher, now=Date.now}={}) {
 async function publishEvidence({idToken, evidence, readAt, fetcher=fetch, now=Date.now}={}) {
   if (!tokenOK(idToken)) throw new Error('Tracker publisher not configured');
   const metrics=Object.fromEntries(Object.keys(METRICS).filter(k=>Object.hasOwn(evidence||{},k)).map(k=>[k,evidence[k]?.value]));
-  const snapshot={version:1,readAt,metrics,...(evidence?.attention?{attention:evidence.attention.items}:{}),...(evidence?.marketing?{marketing:evidence.marketing.snapshot}:{})};
+  const snapshot={version:1,readAt,metrics,...(evidence?.attention?{attention:evidence.attention.items}:{}),...(evidence?.marketing?{marketing:evidence.marketing.snapshot}:{}),...(evidence?.music?{music:evidence.music.snapshot}:{})};
   if (!parseSnapshot(snapshot,now())) throw new Error('No fresh verified tracker totals to publish');
   const reply=await fetcher(ORIGIN+INTAKE,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20_000),
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+idToken},body:JSON.stringify(snapshot)});

@@ -22,8 +22,8 @@ function harness(){
   const handled=await handle({url,method:'GET',headers:{host:'hq.bossmobilelifecoach.com',...headers}},res);
   return {...res,handled};
  }
- async function start(){
-  const a=await get('/auth/hq/start');
+ async function start(path='/auth/hq/start'){
+  const a=await get(path);
   const redirect=new URL(a.out.Location);
   return {a,redirect,cookie:a.out['Set-Cookie'].split(';')[0],state:redirect.searchParams.get('state')};
  }
@@ -73,4 +73,13 @@ test('valid Google identity is still rejected unless nonce, exact owner, verific
   assert.equal(r.statusCode,403);assert.equal(h.minted(),0);
   assertDoesNotExposeIdentity(r);
  }
+});
+
+test('direct music shortcut preserves owner sign-in and allows only a fixed internal view',async()=>{
+ const h=harness(),{cookie,state}=await h.start('/auth/hq/start?view=music');
+ const r=await h.get('/auth/hq/callback?code=fixture&state='+state,{cookie});
+ assert.equal(r.statusCode,303);assert.equal(r.out.Location,'/executive-hq?view=music');
+ const h2=harness(),other=await h2.start('/auth/hq/start?view=https://example.test');
+ const r2=await h2.get('/auth/hq/callback?code=fixture&state='+other.state,{cookie:other.cookie});
+ assert.equal(r2.out.Location,'/executive-hq');
 });

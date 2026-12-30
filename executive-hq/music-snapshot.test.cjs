@@ -1,0 +1,40 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {musicFromRows,validMusic,isMusicView,renderMusic,HQ_ICON}=require('./music-snapshot.cjs');
+const {renderHQ}=require('./render.cjs');
+const ops=[[],[],['Project','Catalog / public listening','Verified posts logged','Genuine replies logged','Verified paid royalties logged','Current next action','Rights / distribution'],['B.I.G. IMPACT','','','','','','2 lyric works; 4 listening versions'],['Papa Life Music Room'],[],['Track','Listen','Published catalog credit'],['Fixture track 1','Listen'],['Fixture track 2','Listen']];
+const row=(project,type,n,id,status='Verified')=>['2026-12-30',project,'Fixture',type,n,status,'https://example.test/private-proof','PRIVATE ROW TEXT',id];
+const events=[[],[],['Date (PT)','Project','Workstream','Event type','Count / amount','Status','Evidence link','Result / next step','Unique event ID'],row('B.I.G. IMPACT','Catalog audit',2,'a'),row('B.I.G. IMPACT','Published',1,'b'),row('B.I.G. IMPACT','Published',1,'b'),row('Papa Life Music Room','Published',2,'c'),row('B.I.G. IMPACT','Listener reply',1,'d'),row('Papa Life Music / B.I.G. IMPACT','Inquiry sent',1,'e'),row('Papa Life Music Room','Inquiry sent',1,'f'),row('B.I.G. IMPACT','Registration inquiry',1,'g'),row('Papa Life Music Room','Published',99,'h','Hold')];
+test('deduplicated, aggregate-only visual music snapshot respects evidence status',()=>{
+ const m=musicFromRows(ops,events);
+ assert.deepEqual(m,{bigWorks:2,bigVersions:4,papaTracks:2,bigPosts:1,papaPosts:2,bigReplies:1,papaReplies:0,bigInquiries:0,papaInquiries:1,sharedInquiries:1,registrationInquiries:1});
+ assert.equal(validMusic(m),true);
+ assert.equal(validMusic({...m,privateRow:'text'}),false);
+ const markup=renderMusic(m,'2026-12-30T20:00:00Z');
+ assert.equal((markup.match(/<details class="card"/g)||[]).length,8);
+ assert.match(markup,/2 inquiries sent/);
+ assert.match(markup,/3 published gifts/);
+ assert.doesNotMatch(markup,/PRIVATE ROW TEXT|example.test|Fixture track|docs.google.com/);
+ assert.match(HQ_ICON,/<svg/);
+});
+test('missing, conflicting or incomplete records do not fabricate metrics',()=>{
+ assert.equal(musicFromRows([],events),null);
+ assert.equal(musicFromRows(ops,[...events,row('Papa Life Music Room','Published',3,'b')]),null);
+ assert.equal(musicFromRows(ops,[...events,row('B.I.G. IMPACT','Published','invalid','new')]),null);
+ const unaudited=musicFromRows(ops,events.filter(r=>r[8]!=='a'));
+ assert.equal(unaudited.bigWorks,null);
+ assert.match(renderMusic(null,null),/No missing figure is treated as zero/);
+});
+test('music path is explicit and owner protected',async()=>{
+ assert.equal(isMusicView('/executive-hq?view=music'),true);
+ assert.equal(isMusicView('/other?view=music'),false);
+ let calls=0; const loadEvidence=async()=>{calls++;return {music:{snapshot:musicFromRows(ops,events),asOf:'2026-12-30T20:00:00Z'}}};
+ const response=()=>({statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}});
+ const req={url:'/executive-hq?view=music'},denied=response(),allowed=response();
+ await renderHQ(req,denied,{isOwner:()=>false,loadEvidence});
+ assert.equal(denied.statusCode,403); assert.equal(calls,0);
+ await renderHQ(req,allowed,{isOwner:()=>true,loadEvidence});
+ assert.equal(calls,1); assert.match(allowed.body,/Music Command Center/);
+ assert.equal(allowed.headers['Cache-Control'],'private, no-store');
+});

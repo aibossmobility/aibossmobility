@@ -50,7 +50,7 @@ function installStagingAuth({settings,client,now=Date.now,mint=makeSessionTicket
     try {
       if(u.pathname===START){
         const state=token(), nonce=token(), {codeVerifier,codeChallenge}=await client.generateCodeVerifierAsync();
-        const attempt=Buffer.from(JSON.stringify({state,nonce,codeVerifier,issued:now()})).toString('base64url');
+        const attempt=Buffer.from(JSON.stringify({state,nonce,codeVerifier,issued:now(),view:u.searchParams.get('view')==='music'?'music':'hq'})).toString('base64url');
         res.setHeader('Set-Cookie',cookie(STATE_COOKIE,attempt,TTL));
         const redirect=client.generateAuthUrl({
           scope:['openid','email'],state,nonce,hd:DOMAIN,code_challenge:codeChallenge,
@@ -73,7 +73,7 @@ function installStagingAuth({settings,client,now=Date.now,mint=makeSessionTicket
       if(!id||!matches(id.nonce,attempt.nonce)||id.email_verified!==true||
          typeof id.email!=='string'||id.email.toLowerCase()!==OWNER||id.hd!==DOMAIN)throw Error('Not owner');
       res.setHeader('Set-Cookie',[cookie(STATE_COOKIE,'',0),cookie(SESSION_COOKIE,mint(now()),SESSION_TTL)]);
-      res.statusCode=303;res.setHeader('Location','/executive-hq');res.end();return true;
+      res.statusCode=303;res.setHeader('Location',attempt.view==='music'?'/executive-hq?view=music':'/executive-hq');res.end();return true;
     }catch{
       res.statusCode=403;res.end('Sign-in did not complete. Return to HQ and try again.');return true;
     }

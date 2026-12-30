@@ -1,6 +1,7 @@
 'use strict';
 const {collectAttention} = require('./tracker-attention.cjs');
 const {marketingFromRows}=require('./marketing-snapshot.cjs');
+const {OPS,EVENTS,musicFromRows}=require('./music-snapshot.cjs');
 const {createSign} = require('node:crypto');
 
 const SHEET_ID = '1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo';
@@ -74,7 +75,7 @@ function evidenceFromRows(queue, tracker, readAt) {
   return evidence;
 }
 
-function configureTrackerReader({credentialJson, tokenProvider, includeAttention=false, fetcher = fetch, now = Date.now} = {}) {
+function configureTrackerReader({credentialJson, tokenProvider, includeAttention=false, includeMusic=false, fetcher = fetch, now = Date.now} = {}) {
   if (!credentialJson && typeof tokenProvider !== 'function') return undefined;
   let token, renewAt = 0, cached, cachedAt = -Infinity;
   async function accessToken() {
@@ -111,6 +112,7 @@ function configureTrackerReader({credentialJson, tokenProvider, includeAttention
     url.searchParams.append('ranges', QUEUE);
     url.searchParams.append('ranges', TRACKER);
     if (includeAttention) url.searchParams.append('ranges',IDENTITIES);
+    if(includeMusic){url.searchParams.append('ranges',OPS);url.searchParams.append('ranges',EVENTS);}
     url.searchParams.set('valueRenderOption','FORMATTED_VALUE');
     const reply = await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),
       headers:{Authorization:'Bearer '+await accessToken(), Accept:'application/json'}});
@@ -120,13 +122,20 @@ function configureTrackerReader({credentialJson, tokenProvider, includeAttention
       throw Object.assign(new Error('HQ Tracker read unavailable'),{status:reply.status,error:data?.error});
     }
     const output = await reply.json();
-    if (output?.spreadsheetId !== SHEET_ID || output?.valueRanges?.length !== (includeAttention?3:2) ||
+    if (output?.spreadsheetId !== SHEET_ID || output?.valueRanges?.length !== ((includeAttention?3:2)+(includeMusic?2:0)) ||
         !output.valueRanges[0].range?.startsWith("'LIVE ASSIGNMENT STATES'!") ||
         !output.valueRanges[1].range?.startsWith("'ASSIGNMENT TRACKER'!")) throw new Error('Unexpected HQ Tracker response');
     const evidence = evidenceFromRows(output.valueRanges[0].values,output.valueRanges[1].values,now());
     if (includeAttention && output.valueRanges[2]?.range?.startsWith("'ASSIGNMENT TRACKER'!A1:B")) {
       const items=collectAttention(output.valueRanges[2].values,output.valueRanges[1].values,now());
       if (items!==undefined) evidence.attention={items,asOf:new Date(now()).toISOString()};
+    }
+    if(includeMusic){
+      const i=includeAttention?3:2, a=output.valueRanges[i], b=output.valueRanges[i+1];
+      if(a?.range?.startsWith("'MUSIC OPERATIONS'!")&&b?.range?.startsWith("'MUSIC EVIDENCE'!")){
+        const snapshot=musicFromRows(a.values,b.values);
+        if(snapshot)evidence.music={snapshot,asOf:new Date(now()).toISOString()};
+      }
     }
     const marketing=marketingFromRows(output.valueRanges[1].values,now());
     if(marketing)evidence.marketing={snapshot:marketing,asOf:new Date(now()).toISOString()};

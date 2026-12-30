@@ -1,5 +1,6 @@
 'use strict';
 const {renderMarketing}=require('./marketing-snapshot.cjs');
+const {isMusicView,renderMusic,HQ_ICON}=require('./music-snapshot.cjs');
 // Staged HQ renderer. Not registered with any public server.
 // Host must supply an independently verified owner session and server-side data.
 const escape = v => String(v ?? 'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,6 +14,7 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus,stripeSnapsho
     const loaded = typeof loadEvidenceStatus==='function' ? await loadEvidenceStatus() :
       { evidence: typeof loadEvidence==='function' ? await loadEvidence() : null, quotaLimited: false };
     const { evidence, quotaLimited } = loaded;
+    if(isMusicView(req.url)){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(renderMusic(evidence?.music?.snapshot,evidence?.music?.asOf));}
     const notice = quotaLimited
       ? '<p class="warning" role="status">Google Sheets is temporarily rate-limited. Business figures are unavailable, not zero.</p>'
       : evidence == null ? '<p class="warning" role="status">Business data is unavailable. Figures are not verified.</p>' : '';
@@ -43,7 +45,7 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus,stripeSnapsho
         (i<0?'':'<div class="source">'+v.slice(i+7,-8)+'</div>')+'<p>'+detail+'</p></div>';
     };
     const room=(id,n,name,description)=>'<a class="room c-'+id+'" href="#'+id+'"><span class="door">ROOM '+n+'<span class="arrow" aria-hidden="true">↗</span></span><strong>'+name+'</strong><small>'+description+'</small></a>';
-    const brand='<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 2.7 32 10.4v15.2L18 33.3 4 25.6V10.4Z" stroke="currentColor" stroke-width="1.3"/><path d="m10 23 8-13 8 13m-12-5h8m-4 6v5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+    const brand=HQ_ICON;
     const orbit='<svg class="orbit" viewBox="0 0 270 190" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><ellipse cx="138" cy="95" rx="105" ry="47" transform="rotate(-27 138 95)"/><ellipse cx="138" cy="95" rx="105" ry="47" transform="rotate(27 138 95)"/><ellipse cx="138" cy="95" rx="88" ry="70"/><circle cx="138" cy="95" r="39"/><circle cx="138" cy="95" r="20"/><path d="M138 7v176M21 95h234" opacity=".28"/></g><circle cx="219" cy="59" r="4" fill="#9ce8bf"/><circle cx="77" cy="133" r="3" fill="currentColor"/><circle cx="138" cy="95" r="3" fill="currentColor"/></svg>';
     const att=evidence?.attention;
     const itemHTML=(x)=>'<li><strong>'+escape(x.title)+'</strong><p>'+escape(x.blocker)+'</p><p>Owner: '+escape(x.owner||'Not recorded')+
@@ -58,11 +60,11 @@ function renderHQ(req,res,{isOwner,loadEvidence,loadEvidenceStatus,stripeSnapsho
       '<header><div class="mast"><div class="identity">'+brand+'<span>AI BOSS | HQ</span></div><span class="owner">Private owner dashboard</span></div>'+
       '<div class="hero"><div><p class="brands">AI Boss Mobility / Papa Life</p><h1>Executive Headquarters</h1><p>Leadership. Intelligence. Execution.</p></div>'+orbit+'</div></header>'+warn+attention+
       '<div class="board"><section class="console" id="hq-map" aria-labelledby="office-title"><div class="console-head"><div><h2 id="office-title">Virtual office</h2><p>Choose a room to open its workspace.</p></div></div>'+
-      '<nav class="floor" aria-label="HQ sections">'+room('command','01','Oracle command center','Assignment Tracker &amp; queue evidence')+room('growth','02','Sales &amp; growth','Published promotions &amp; payment evidence')+room('systems','03','Systems','Two separate operating systems')+room('oversight','04','Independent oversight','Evidence standards &amp; verification')+'</nav></section>'+
+      '<nav class="floor" aria-label="HQ sections">'+room('command','01','Oracle command center','Assignment Tracker &amp; queue evidence')+room('growth','02','Sales &amp; growth','Published promotions &amp; payment evidence')+room('systems','03','Systems','Two separate operating systems')+room('oversight','04','Independent oversight','Evidence standards &amp; verification')+'<a class="room c-growth" href="/executive-hq?view=music"><svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="5"/><path d="M12 20a12 12 0 0 1 8-8m8 24a12 12 0 0 0 8-8"/></svg><strong>Music Operations</strong><small>Album library, audience, distribution &amp; results</small></a></nav></section>'+
       '<section class="console" aria-labelledby="evidence-title"><div class="console-head"><div><h2 id="evidence-title">Evidence board</h2><p>Reported separately by source.</p></div></div><div class="metrics">'+row('completed','Completed assignments','Queue completions, not customer fulfillment.')+row('promotions','Published promotions','Distinct placements recorded in the Tracker.')+row('orders','Paid orders','Requires verified payment records.')+row('revenue','Verified revenue','No estimate is shown when records are missing.')+'</div></section></div>'+
       '<div class="details"><section class="detail c-command" id="command"><h2>Oracle command center</h2><p>Completed queue assignments: '+metric('completed')+'</p><a href="https://docs.google.com/spreadsheets/d/1Ne2YjFj7MLS5Tb_FPIbMh2gvvOciVJujUesfZ46M7fo/edit#gid=902">Open the Assignment Tracker</a></section>'+
       '<section class="detail c-growth" id="growth"><h2>Sales &amp; growth</h2><p>Published promotions recorded: '+metric('promotions')+'</p><p>Verified revenue: '+metric('revenue')+'</p><p>Paid orders: '+metric('orders')+'</p>'+stripeView+renderMarketing(evidence?.marketing?.snapshot,escape)+'</section>'+
-      '<section class="detail c-systems" id="systems"><h2>Systems</h2><p>Papa Life OS and AI Boss Mobility OS remain separate. HQ does not change their permissions or workflows.</p><a href="/ai-boss-os">Open AI Boss Mobility OS</a></section>'+
+      '<section class="detail c-systems" id="systems"><h2>Systems</h2><p>Papa Life OS and AI Boss Mobility OS remain separate. HQ does not change their permissions or workflows.</p><a href="/ai-boss-os">Open AI Boss Mobility OS</a><br><a href="https://papalifecoach.com/papa-life-os">Open Papa Life OS</a></section>'+
       '<section class="detail c-oversight" id="oversight"><h2>Independent oversight</h2><p>Verification: '+metric('oversight')+'</p><p class="warning">Missing evidence is not zero.</p></section></div><footer class="footer">Tracker counts reflect recorded evidence. Read timestamps are not payment or publication dates.</footer></main></body></html>');
   }).catch(()=>{res.statusCode=503;res.end('Unavailable');});
 }
