@@ -12,6 +12,21 @@ const {buildSmartOutreachScopePacket}=require("./smart-outreach-scope-packet");
 const {addCopyright}=require("./site-copyright");
 const root=path.join(__dirname,"public");
 const port=process.env.PORT||3000;
+const incomingReview=require("./incoming-review");
+const intakeDirectory=process.env.RAILWAY_VOLUME_MOUNT_PATH||path.join(__dirname,"data");
+const guideQueue=incomingReview.createQueue(intakeDirectory);
+const pilotQueue=incomingReview.createQueue(intakeDirectory,()=>Date.now(),"pilot");
+const guideOrigins=new Set(["https://ai.bossmobilelifecoach.com","https://www.bossmobility.net","https://bossmobility.net"]);
+const guideHosts=new Set([...guideOrigins].map(url=>new URL(url).hostname));
+const guideRate=new Map();
+function guideRequestAllowed(req,now=Date.now()){
+  const host=String(req.headers.host||"").toLowerCase().split(":")[0];
+  if(!guideHosts.has(host)||(req.headers.origin&&!guideOrigins.has(req.headers.origin)))return 403;
+  const key=String(req.socket.remoteAddress||"unknown"),old=guideRate.get(key);
+  if(old&&now-old.at<3600000){if(old.count>=60)return 429;old.count++;return 200;}
+  if(guideRate.size>=10000){for(const [k,v] of guideRate)if(now-v.at>=3600000)guideRate.delete(k);if(guideRate.size>=10000)return 429;}
+  guideRate.set(key,{at:now,count:1});return 200;
+}
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".xml":"application/xml; charset=utf-8",".txt":"text/plain; charset=utf-8",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".mp4":"video/mp4",".m4v":"video/x-m4v",".mp3":"audio/mpeg",".wav":"audio/wav"};
 
 function resolveFile(url){
@@ -48,15 +63,36 @@ async function postGhlIntakeWebhook(url,payload,extraHeaders={}) {
 }
 
 async function handleGuideLead(req,res){
+  const gate=guideRequestAllowed(req);
+  if(gate!==200)return json(res,gate,{ok:false,error:gate===429?"Please try later or email Brian.":"Please submit from the AI Boss Mobility website."});
   try{
     const body=JSON.parse(await readBody(req)||"{}");
-    const name=String(body.name||"").trim().slice(0,160),email=String(body.email||"").trim().slice(0,254),organization=String(body.organization||"").trim().slice(0,240),need=String(body.need||"").trim().slice(0,3000);
-    if(!name||!email||!email.includes("@"))return json(res,400,{ok:false,error:"Name and valid email are required."});
-    const lead={name,email,organization,need,source:"AI Boss Mobility Website",resource:"Free AI & Tech Language Guide",marketing_consent:false,submitted_at:new Date().toISOString()};
-    const guideDelivered=await postWebhook(process.env.AIRTABLE_GUIDE_WEBHOOK,lead,"Guide lead");
-    if(guideDelivered)siteMetrics.record("outcome",{target:"guide_webhook_ack"});
-    return json(res,200,{ok:true});
-  }catch(err){console.error("Guide lead error",err);return json(res,400,{ok:false,error:"Unable to process request."});}
+    const result=guideQueue.save(body);
+    if(result.error)return json(res,result.status,{ok:false,error:result.error});
+    let delivered=false;
+    if(!result.duplicate&&result.record.follow_up_consent===true){
+      // Guide request with separate permission to reply only; no outbound marketing or automatic personal response.
+      delivered=await postWebhook(process.env.AIRTABLE_GUIDE_WEBHOOK,result.record,"Guide lead");
+      if(delivered)siteMetrics.record("outcome",{target:"guide_webhook_ack"});
+    }
+    return json(res,200,{ok:true,saved:true,duplicate:result.duplicate,external_acknowledged:delivered,follow_up_review_pending:true});
+  }catch(err){console.error("Guide record could not be saved");return json(res,503,{ok:false,error:"We could not safely save your request. The guide is still available; email Brian if you need help."});}
+}
+async function handlePilotInquiry(req,res){
+  const gate=guideRequestAllowed(req);
+  if(gate!==200)return json(res,gate,{ok:false,error:gate===429?"Please try later or email info@bossmobility.net.":"Please submit from the AI Boss Mobility website."});
+  let body;try{body=JSON.parse(await readBody(req)||"{}");}catch{return json(res,400,{ok:false,error:"Invalid request. Please check your form or email info@bossmobility.net."});}
+  try{
+    const result=pilotQueue.save(body);
+    if(result.error)return json(res,result.status,{ok:false,error:result.error});
+    return json(res,200,{ok:true,saved:true,duplicate:result.duplicate,reply_requested:result.record.follow_up_consent===true,message:result.record.follow_up_consent===true?"Your inquiry is saved for review. You have requested a one-time reply about this inquiry. No purchase or marketing enrollment.":"Your feedback is saved for review. No personal reply was requested. No purchase or marketing enrollment."});
+  }catch{console.error("Pilot inquiry could not be saved");return json(res,503,{ok:false,error:"We could not confirm that the inquiry was saved. Please email info@bossmobility.net instead."});}
+}
+async function handleWebsiteInquiryReview(req,res){
+  if(!isBossSsoSession(req))return json(res,401,{ok:false,error:"Unauthorized"});
+  try{
+    return json(res,200,{ok:true,pilot_inquiries:pilotQueue.list(),guide_requests:guideQueue.list(),purchase_support:incomingReview.readRecords(path.join(intakeDirectory,"purchase-support.ndjson")).reverse(),notes:"All submissions are unverified. Review consent and identity before contacting anyone."});
+  }catch{return json(res,503,{ok:false,error:"Review records could not be read."});}
 }
 
 async function handleBusinessIntake(req,res){
@@ -371,6 +407,8 @@ http.createServer(async(req,res)=>{
   if(req.method==="POST"&&route==="/api/paypal/capture-order")return paypalCapture(req,res);
   if(req.method==="GET"&&route==="/api/gemini-voice/status")return json(res,200,{available:false});
   if(req.method==="POST"&&route==="/api/gemini-voice/session")return json(res,410,{ok:false,error:"Gemini voice is disconnected."});
+  if(req.method==="GET"&&route==="/api/website-inquiry-review")return handleWebsiteInquiryReview(req,res);
+  if(req.method==="POST"&&route==="/api/sales-assistant-inquiry")return handlePilotInquiry(req,res);
   if(req.method==="POST"&&route==="/api/guide")return handleGuideLead(req,res);
   if(req.method==="POST"&&route==="/api/business-intake")return handleBusinessIntake(req,res);
   if(req.method==="POST"&&route==="/api/media-ai-consent")return handleMediaAiConsent(req,res);
